@@ -1,6 +1,14 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
 import type { Category, Goal, Task, Habit } from '../types';
+
+// The saved part of the store. It's kept in each person's account (see
+// src/sync/useCloudSync.ts and api/data.ts), not in the browser.
+export interface UserData {
+  categories: Category[];
+  goals: Goal[];
+  tasks: Task[];
+  habits: Habit[];
+}
 
 interface StoreState {
   categories: Category[];
@@ -37,13 +45,23 @@ const defaultGoals: Goal[] = [
   { id: 'goal-2', name: 'Project B', color: 'bg-indigo-500' },
 ];
 
+export const emptyUserData = (): UserData => ({
+  categories: defaultCategories,
+  goals: defaultGoals,
+  tasks: [],
+  habits: [],
+});
+
+export const pickUserData = (s: UserData): UserData => ({
+  categories: s.categories,
+  goals: s.goals,
+  tasks: s.tasks,
+  habits: s.habits,
+});
+
 export const useStore = create<StoreState>()(
-  persist(
     (set) => ({
-      categories: defaultCategories,
-      goals: defaultGoals,
-      tasks: [],
-      habits: [],
+      ...emptyUserData(),
 
       addTask: (task) =>
         set((state) => ({ tasks: [...state.tasks, task] })),
@@ -147,9 +165,5 @@ export const useStore = create<StoreState>()(
             };
           }),
         })),
-    }),
-    {
-      name: 'timeblock-data',
-    }
-  )
+    })
 );

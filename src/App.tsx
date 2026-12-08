@@ -7,7 +7,8 @@ import { TaskModal } from './components/TaskModal';
 import { CategoryPage } from './components/CategoryPage';
 import { AllTasksPage } from './pages/AllTasksPage';
 import { MyDayPage } from './pages/MyDayPage';
-import { useStore } from './store/useStore';
+import { useStore, emptyUserData } from './store/useStore';
+import { finishCloudSync } from './sync/CloudSync';
 import type { Task } from './types';
 import './index.css';
 
@@ -105,7 +106,9 @@ function App() {
     rolloverTasks(format(new Date(), 'yyyy-MM-dd'));
   }, []);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await finishCloudSync();
+    useStore.setState(emptyUserData());
     signOut({ redirectUrl: '/login' });
   };
 

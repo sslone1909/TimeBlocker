@@ -7,12 +7,14 @@ import App from './App.tsx'
 import LandingPage from './pages/LandingPage.tsx'
 import SignupPage from './pages/SignupPage.tsx'
 import LoginPage from './pages/LoginPage.tsx'
+import CloudSync from './sync/CloudSync.tsx'
 
 const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 if (!PUBLISHABLE_KEY) throw new Error('Missing VITE_CLERK_PUBLISHABLE_KEY')
 
 // The old sign-in kept accounts (with plain-text passwords) in this browser. Clerk
-// replaces it, so remove them. Tasks ('timeblock-data') are left untouched.
+// replaces it, so remove them. Tasks ('timeblock-data') move into
+// the first account that signs in here (src/sync/CloudSync.tsx).
 localStorage.removeItem('timeblock-users')
 localStorage.removeItem('timeblock-current-user')
 
@@ -50,7 +52,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/" element={<LandingPage />} />
           <Route path="/signup/*" element={<SignupPage />} />
           <Route path="/login/*" element={<LoginPage />} />
-          <Route path="/app" element={<ProtectedRoute><App /></ProtectedRoute>} />
+          <Route path="/app" element={<ProtectedRoute><CloudSync><App /></CloudSync></ProtectedRoute>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </ClerkWithRouter>
