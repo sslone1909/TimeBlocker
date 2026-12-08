@@ -1,28 +1,59 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom'
+import { ClerkProvider, useAuth } from '@clerk/react'
 import './index.css'
 import App from './App.tsx'
 import LandingPage from './pages/LandingPage.tsx'
 import SignupPage from './pages/SignupPage.tsx'
 import LoginPage from './pages/LoginPage.tsx'
 
+const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
+if (!PUBLISHABLE_KEY) throw new Error('Missing VITE_CLERK_PUBLISHABLE_KEY')
+
+// The old sign-in kept accounts (with plain-text passwords) in this browser. Clerk
+// replaces it, so remove them. Tasks ('timeblock-data') are left untouched.
+localStorage.removeItem('timeblock-users')
+localStorage.removeItem('timeblock-current-user')
+
+const CLERK_APPEARANCE = { variables: { colorPrimary: '#9333ea' } }
+
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const user = localStorage.getItem('timeblock-current-user')
-  if (!user) return <Navigate to="/login" replace />
+  const { isLoaded, isSignedIn } = useAuth()
+  if (!isLoaded) return null
+  if (!isSignedIn) return <Navigate to="/login" replace />
   return <>{children}</>
+}
+
+function ClerkWithRouter({ children }: { children: React.ReactNode }) {
+  const navigate = useNavigate()
+  return (
+    <ClerkProvider
+      publishableKey={PUBLISHABLE_KEY}
+      routerPush={(to) => navigate(to)}
+      routerReplace={(to) => navigate(to, { replace: true })}
+      signInUrl="/login"
+      signUpUrl="/signup"
+      afterSignOutUrl="/"
+      appearance={CLERK_APPEARANCE}
+    >
+      {children}
+    </ClerkProvider>
+  )
 }
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/signup" element={<SignupPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/app" element={<ProtectedRoute><App /></ProtectedRoute>} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <ClerkWithRouter>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/signup/*" element={<SignupPage />} />
+          <Route path="/login/*" element={<LoginPage />} />
+          <Route path="/app" element={<ProtectedRoute><App /></ProtectedRoute>} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </ClerkWithRouter>
     </BrowserRouter>
   </StrictMode>,
 )

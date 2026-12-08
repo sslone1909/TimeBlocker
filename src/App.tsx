@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useClerk, useUser } from '@clerk/react';
 import { format, addDays, addWeeks, addMonths, subDays, subWeeks, subMonths, startOfWeek, isToday } from 'date-fns';
 import { CalendarPanel } from './components/CalendarPanel';
 import { StatsPanel } from './components/StatsPanel';
@@ -20,11 +20,12 @@ const COLOR_SWATCHES: Record<string, string> = {
 };
 
 function App() {
-  const navigate = useNavigate();
+  const { signOut } = useClerk();
+  const { user: clerkUser } = useUser();
   const { categories, addCategory, updateCategory, deleteCategory, rolloverTasks } = useStore();
-  const [user] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('timeblock-current-user') || 'null') } catch { return null }
-  });
+  const user = clerkUser
+    ? { name: clerkUser.firstName || clerkUser.primaryEmailAddress?.emailAddress || '' }
+    : null;
   const [view, setView] = useState<ViewType>('day');
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
   const [modalOpen, setModalOpen] = useState(false);
@@ -105,8 +106,7 @@ function App() {
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem('timeblock-current-user');
-    navigate('/login');
+    signOut({ redirectUrl: '/login' });
   };
 
   return (
