@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import { useStore } from '../store/useStore';
+import type { Task } from '../types';
 
 const TAILWIND_TO_HEX: Record<string, string> = {
   'bg-purple-500': '#a855f7',
@@ -15,8 +17,42 @@ function toHex(color: string): string {
   return TAILWIND_TO_HEX[color] ?? '#a855f7';
 }
 
+function DeleteButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className="flex-shrink-0 w-5 h-5 flex items-center justify-center rounded text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
+      title="Delete task"
+      aria-label="Delete task"
+    >
+      <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M2.5 4h11M6.5 4V2.5h3V4M4 4l.7 9.5h6.6L12 4M6.75 6.5v4.5M9.25 6.5v4.5" />
+      </svg>
+    </button>
+  );
+}
+
+const UNDO_MS = 6000;
+
 export function StatsPanel() {
-  const { categories, tasks, toggleSignal } = useStore();
+  const { categories, tasks, toggleSignal, deleteTask, addTask } = useStore();
+  const [lastDeleted, setLastDeleted] = useState<Task | null>(null);
+
+  useEffect(() => {
+    if (!lastDeleted) return;
+    const timer = setTimeout(() => setLastDeleted(null), UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [lastDeleted]);
+
+  const handleDelete = (task: Task) => {
+    deleteTask(task.id);
+    setLastDeleted(task);
+  };
+
+  const handleUndo = () => {
+    if (lastDeleted) addTask(lastDeleted);
+    setLastDeleted(null);
+  };
 
   // Signal / Noise split
   const signalTasks = tasks.filter((t) => t.signal);
@@ -58,6 +94,7 @@ export function StatsPanel() {
                         <span className="text-xs text-slate-400">{task.date}</span>
                       </div>
                     </div>
+                    <DeleteButton onClick={() => handleDelete(task)} />
                   </div>
                 );
               })}
@@ -92,6 +129,7 @@ export function StatsPanel() {
                       <div className={`text-xs text-slate-700 truncate ${task.completed ? 'line-through text-slate-400' : ''}`}>{task.title}</div>
                     </div>
                     {cat && <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: toHex(cat.color) }} />}
+                    <DeleteButton onClick={() => handleDelete(task)} />
                   </div>
                 );
               })}
@@ -100,6 +138,15 @@ export function StatsPanel() {
         </section>
 
       </div>
+
+      {lastDeleted && (
+        <div className="flex items-center justify-between gap-3 mx-3 mb-3 px-3 py-2 rounded-lg bg-slate-800 text-white text-xs shadow-lg" role="status">
+          <span className="truncate">Deleted "{lastDeleted.title}"</span>
+          <button onClick={handleUndo} className="flex-shrink-0 font-semibold text-purple-300 hover:text-purple-200 cursor-pointer">
+            Undo
+          </button>
+        </div>
+      )}
     </div>
   );
 }
