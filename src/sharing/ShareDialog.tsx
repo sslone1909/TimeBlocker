@@ -3,10 +3,15 @@ import { useSharedStore } from './sharedStore'
 import { removeMember, shareProject } from './sharingApi'
 import { isPro, openUpgrade } from '../billing/plan'
 import type { Goal } from '../types'
+import type { SharedMember } from './sharedStore'
+
+// One shared empty list: a selector that returns a new [] each time makes zustand
+// re-render forever, which crashed the dialog for projects not shared yet.
+const NO_MEMBERS: SharedMember[] = []
 
 // Share a project (owner): add people by email, see who has access, remove them.
 export function ShareDialog({ goal, onClose }: { goal: Goal; onClose: () => void }) {
-  const members = useSharedStore((s) => s.projects[goal.id]?.members ?? [])
+  const members = useSharedStore((s) => s.projects[goal.id]?.members ?? NO_MEMBERS)
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
