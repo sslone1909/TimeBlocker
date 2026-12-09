@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { format } from 'date-fns';
 import { v4 as uuidv4 } from 'uuid';
 import { useStore } from '../store/useStore';
+import { checkCanAddCategory, checkCanAddProject } from '../billing/plan';
 import type { Task, CustomField } from '../types';
 
 interface TaskModalProps {
@@ -180,6 +181,7 @@ export function TaskModal({ open, task, prefilledSlot, defaults, onClose }: Task
 
   const handleAddCategory = () => {
     if (!newCatName.trim()) return;
+    if (!checkCanAddCategory(categories)) return;
     const newCat = { id: uuidv4(), name: newCatName.trim(), color: newCatColor };
     addCategory(newCat);
     setCategoryId(newCat.id);
@@ -190,6 +192,7 @@ export function TaskModal({ open, task, prefilledSlot, defaults, onClose }: Task
 
   const handleAddGoal = () => {
     if (!newGoalName.trim()) return;
+    if (!checkCanAddProject(goals)) return;
     const newGoal = { id: uuidv4(), name: newGoalName.trim(), color: newGoalColor };
     addGoal(newGoal);
     setGoalId(newGoal.id);

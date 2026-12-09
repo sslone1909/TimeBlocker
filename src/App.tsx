@@ -9,6 +9,7 @@ import { CategoryPage } from './components/CategoryPage';
 import { AllTasksPage } from './pages/AllTasksPage';
 import { MyDayPage } from './pages/MyDayPage';
 import { Logo } from './components/Logo';
+import { checkCanAddCategory, openUpgrade, usePlanStore } from './billing/plan';
 import { useStore, emptyUserData } from './store/useStore';
 import { finishCloudSync } from './sync/CloudSync';
 import type { Task } from './types';
@@ -26,6 +27,8 @@ function App() {
   const { signOut } = useClerk();
   const { user: clerkUser } = useUser();
   const { categories, addCategory, updateCategory, deleteCategory, rolloverTasks } = useStore();
+  const plan = usePlanStore((s) => s.plan);
+  const planLoaded = usePlanStore((s) => s.loaded);
   const user = clerkUser
     ? { name: clerkUser.firstName || clerkUser.primaryEmailAddress?.emailAddress || '', imageUrl: clerkUser.imageUrl }
     : null;
@@ -45,6 +48,7 @@ function App() {
 
   const handleAddCategory = () => {
     if (!newCatName.trim()) return;
+    if (!checkCanAddCategory(categories)) return;
     addCategory({ id: crypto.randomUUID(), name: newCatName.trim(), color: newCatColor });
     setNewCatName('');
     setNewCatColor('bg-purple-500');
@@ -216,6 +220,17 @@ function App() {
               {user?.imageUrl && <img src={user.imageUrl} alt="" className="w-5 h-5 rounded-full object-cover" />}
               <span className="truncate max-w-[100px]">My Profile</span>
             </Link>
+            {planLoaded && plan === 'free' && (
+              <button
+                onClick={() => openUpgrade('Get more room for your plans.')}
+                className="text-xs font-semibold text-white bg-purple-600 hover:bg-purple-700 px-2 py-0.5 rounded-full cursor-pointer"
+              >
+                Upgrade
+              </button>
+            )}
+            {plan === 'pro' && (
+              <span className="text-[10px] font-bold uppercase tracking-wide text-purple-700 bg-purple-100 px-1.5 py-0.5 rounded">Pro</span>
+            )}
             <span className="text-slate-200" aria-hidden="true">|</span>
             <button onClick={handleLogout} className="text-xs text-slate-500 hover:text-slate-800 cursor-pointer whitespace-nowrap">Logout</button>
           </div>

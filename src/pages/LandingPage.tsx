@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Logo } from '../components/Logo'
+import { FREE_LIMITS, PRO_PRICE_LABEL, PRO_PRICE_PERIOD } from '../billing/plan'
 
 // ---------------------------------------------------------------------------
 // Illustrations: drawn in code from the real screens, with sample data
@@ -334,6 +335,9 @@ export default function LandingPage() {
         <div className="max-w-6xl mx-auto px-6 py-3.5 flex items-center justify-between">
           <Link to="/" aria-label="Listen to Signal home"><Logo /></Link>
           <div className="flex items-center gap-3">
+            <a href="#pricing" className="hidden sm:inline text-sm font-medium text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg hover:bg-slate-100 transition-colors">
+              Pricing
+            </a>
             <Link to="/login" className="text-sm font-medium text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg hover:bg-slate-100 transition-colors">
               Login
             </Link>
@@ -453,6 +457,49 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* Pricing */}
+      <section id="pricing" className="py-20 px-6 bg-white border-t border-slate-100">
+        <div className="max-w-4xl mx-auto">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-bold text-slate-900 mb-3">Simple pricing</h2>
+            <p className="text-slate-500">Start free. Upgrade when your plans outgrow it.</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="rounded-2xl border border-slate-200 p-7 flex flex-col">
+              <h3 className="text-lg font-semibold text-slate-900">Free</h3>
+              <p className="mt-2 mb-6"><span className="text-4xl font-extrabold text-slate-900">$0</span></p>
+              <ul className="space-y-2.5 text-sm mb-8 flex-1">
+                <Check>Signal and Noise, with search</Check>
+                <Check>Day, week and month calendar</Check>
+                <Check>Up to {FREE_LIMITS.categories} categories</Check>
+                <Check>Up to {FREE_LIMITS.projectsPerCategory} projects in each category</Check>
+                <Check>Project dependencies, Gantt and analytics</Check>
+              </ul>
+              <Link to="/signup" className="block text-center border border-slate-200 hover:border-slate-300 text-slate-700 font-semibold px-6 py-3 rounded-xl transition-colors text-sm">
+                Start for free
+              </Link>
+            </div>
+            <div className="rounded-2xl border-2 border-purple-500 p-7 flex flex-col relative shadow-xl shadow-purple-100">
+              <span className="absolute -top-3 left-7 bg-purple-600 text-white text-xs font-semibold px-2.5 py-1 rounded-full">Pro</span>
+              <h3 className="text-lg font-semibold text-slate-900">Pro</h3>
+              <p className="mt-2 mb-6">
+                <span className="text-4xl font-extrabold text-slate-900">{PRO_PRICE_LABEL}</span>
+                <span className="text-slate-500"> / {PRO_PRICE_PERIOD}</span>
+              </p>
+              <ul className="space-y-2.5 text-sm mb-8 flex-1">
+                <Check>Everything in Free</Check>
+                <Check>Unlimited categories</Check>
+                <Check>Unlimited projects in every category</Check>
+                <Check>Cancel anytime from your profile</Check>
+              </ul>
+              <Link to="/signup" className="block text-center bg-purple-600 hover:bg-purple-700 text-white font-semibold px-6 py-3 rounded-xl transition-colors text-sm shadow-lg shadow-purple-200">
+                Get started →
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* How it works */}
       <section className="py-20 px-6 bg-purple-50">
         <div className="max-w-4xl mx-auto">
@@ -476,7 +523,7 @@ export default function LandingPage() {
       <section className="py-20 px-6 bg-white">
         <div className="max-w-xl mx-auto text-center">
           <h2 className="text-3xl font-bold text-slate-900 mb-4">Ready to hear the signal?</h2>
-          <p className="text-slate-500 mb-8">Free. No credit card required. Your plan is saved to your account, ready on any device.</p>
+          <p className="text-slate-500 mb-8">Start free, no credit card required. Your plan is saved to your account, ready on any device.</p>
           <Link to="/signup" className="inline-block bg-purple-600 hover:bg-purple-700 text-white font-semibold px-8 py-3.5 rounded-xl transition-colors shadow-lg shadow-purple-200">
             Create your free account →
           </Link>

@@ -4,6 +4,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 
 import { useStore } from '../store/useStore';
 import { TaskModal } from './TaskModal';
 import { GanttChart } from './GanttChart';
+import { checkCanAddProject } from '../billing/plan';
 import { ProjectDetailsFields } from './ProjectDetailsFields';
 import { emptyProjectDetails, detailsError, type ProjectDetails } from './projectDetails';
 import type { Goal, Task } from '../types';
@@ -72,7 +73,7 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
 
   // Unassigned tab shows all goals with no categoryId; normal tabs show goals tagged to this category
   const categoryGoals = isUnassigned
-    ? goals.filter((g) => !g.categoryId)
+    ? goals.filter((g) => !g.categoryId || g.categoryId === '__unassigned__') // older projects were saved with this placeholder
     : goals.filter((g) => g.categoryId === categoryId);
 
   // A project is completed once it has tasks and all of them are done
@@ -101,7 +102,7 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
     setEditingGoalId(goal.id);
     setEditName(goal.name);
     setEditColor(goal.color);
-    setEditCategoryId(goal.categoryId ?? categoryId);
+    setEditCategoryId(goal.categoryId && goal.categoryId !== '__unassigned__' ? goal.categoryId : (isUnassigned ? '' : categoryId));
     setEditDependsOnPrevious(goal.dependsOnPrevious !== false);
     setEditDetails({
       description: goal.description ?? '',
@@ -114,12 +115,14 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
   const handleSaveEdit = () => {
     if (!editingGoalId || !editName.trim() || detailsError(editDetails)) return;
     const existing = goals.find((g) => g.id === editingGoalId);
+    // Moving a project to another category counts against that category's limit
+    if ((existing?.categoryId || '') !== (editCategoryId || '') && !checkCanAddProject(goals, editCategoryId, editingGoalId)) return;
     updateGoal({
       ...existing,
       id: editingGoalId,
       name: editName.trim(),
       color: editColor,
-      categoryId: editCategoryId,
+      categoryId: editCategoryId || undefined,
       dependsOnPrevious: editDependsOnPrevious,
       ...cleanDetails(editDetails),
     });
@@ -146,11 +149,14 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
 
   const handleAddProject = () => {
     if (!newProjectName.trim() || detailsError(newProjectDetails)) return;
+    // Projects on the Unassigned page have no category
+    const newCategoryId = isUnassigned ? undefined : categoryId;
+    if (!checkCanAddProject(goals, newCategoryId)) return;
     addGoal({
       id: crypto.randomUUID(),
       name: newProjectName.trim(),
       color: newProjectColor,
-      categoryId,
+      categoryId: newCategoryId,
       ...cleanDetails(newProjectDetails),
     });
     setNewProjectName('');
@@ -374,6 +380,7 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
                           onChange={(e) => setEditCategoryId(e.target.value)}
                           className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
                         >
+                          <option value="">No category</option>
                           {categories.map((c) => (
                             <option key={c.id} value={c.id}>{c.name}</option>
                           ))}

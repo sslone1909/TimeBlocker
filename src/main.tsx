@@ -9,6 +9,7 @@ import SignupPage from './pages/SignupPage.tsx'
 import LoginPage from './pages/LoginPage.tsx'
 import ProfilePage from './pages/ProfilePage.tsx'
 import CloudSync from './sync/CloudSync.tsx'
+import PlanSync from './billing/PlanSync.tsx'
 
 const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 if (!PUBLISHABLE_KEY) throw new Error('Missing VITE_CLERK_PUBLISHABLE_KEY')
@@ -54,7 +55,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/signup/*" element={<SignupPage />} />
           <Route path="/login/*" element={<LoginPage />} />
           {/* Signed-in pages share one CloudSync, so moving between them keeps saving without reloading */}
-          <Route element={<ProtectedRoute><CloudSync><Outlet /></CloudSync></ProtectedRoute>}>
+          <Route element={<ProtectedRoute><CloudSync><PlanSync><Outlet /></PlanSync></CloudSync></ProtectedRoute>}>
             <Route path="/app" element={<App />} />
             <Route path="/profile/*" element={<ProfilePage />} />
           </Route>

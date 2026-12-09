@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom'
 import { UserProfile } from '@clerk/react'
 import { Logo } from '../components/Logo'
+import PlanCard from '../billing/PlanCard'
 
-// My Profile: Clerk's account screen (name, photo, email addresses, password,
-// signed-in devices, delete account). Billing will sit alongside it once Stripe is added.
+// My Profile: Plan & billing (Stripe), then Clerk's account screen (name, photo,
+// email addresses, password, signed-in devices, delete account).
 export default function ProfilePage() {
   return (
     <div className="min-h-screen bg-slate-50">
@@ -21,7 +22,8 @@ export default function ProfilePage() {
 
       <main className="max-w-5xl mx-auto px-4 py-8">
         <h1 className="text-2xl font-bold text-slate-800 mb-6">My Profile</h1>
-        <div className="flex justify-center">
+        <div className="flex flex-col items-center">
+          <PlanCard />
           <UserProfile routing="path" path="/profile" />
         </div>
       </main>
