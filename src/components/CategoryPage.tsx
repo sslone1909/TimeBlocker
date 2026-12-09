@@ -22,6 +22,7 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
   const category = categories.find((c) => c.id === categoryId);
 
   const [expandedGoals, setExpandedGoals] = useState<Record<string, boolean>>({});
+  const [activeTab, setActiveTab] = useState<'projects' | 'analytics'>('projects');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [newTaskDefaults, setNewTaskDefaults] = useState<{ categoryId?: string; goalId?: string } | null>(null);
@@ -184,17 +185,38 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
           </button>
         </div>
 
-        {/* Projects section */}
-        <section className="mb-8">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wide">Projects</h2>
+        {/* Tabs: Projects | Analytics */}
+        <div className="flex items-center justify-between mb-4 border-b border-slate-200">
+          <div className="flex gap-1" role="tablist">
+            {(['projects', 'analytics'] as const).map((tab) => (
+              <button
+                key={tab}
+                role="tab"
+                aria-selected={activeTab === tab}
+                onClick={() => setActiveTab(tab)}
+                className={`px-3 py-2 -mb-px text-sm font-semibold uppercase tracking-wide border-b-2 transition-colors cursor-pointer ${
+                  activeTab === tab
+                    ? 'text-purple-600 border-purple-600'
+                    : 'text-slate-400 border-transparent hover:text-slate-600'
+                }`}
+              >
+                {tab === 'projects' ? 'Projects' : 'Analytics'}
+              </button>
+            ))}
+          </div>
+          {activeTab === 'projects' && (
             <button
               onClick={() => setShowAddProject(!showAddProject)}
-              className="flex items-center gap-1 text-sm font-medium text-purple-600 hover:text-purple-700 bg-purple-50 hover:bg-purple-100 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+              className="mb-1.5 flex items-center gap-1 text-sm font-medium text-purple-600 hover:text-purple-700 bg-purple-50 hover:bg-purple-100 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
             >
               + Add Project
             </button>
-          </div>
+          )}
+        </div>
+
+        {/* Projects tab */}
+        {activeTab === 'projects' && (
+        <section className="mb-8">
 
           {/* Add project inline form */}
           {showAddProject && (
@@ -365,11 +387,18 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
             )}
           </div>
         </section>
+        )}
 
-        {/* Graphs section */}
-        {catTasks.length > 0 && (
+        {/* Analytics tab */}
+        {activeTab === 'analytics' && catTasks.length === 0 && (
+          <div className="text-center py-12 text-slate-400">
+            <div className="text-3xl mb-2">📊</div>
+            <div className="text-sm">No tasks to chart yet.</div>
+            <div className="text-xs mt-1">Add tasks to this category's projects to see analytics.</div>
+          </div>
+        )}
+        {activeTab === 'analytics' && catTasks.length > 0 && (
           <section>
-            <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-4">Analytics</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="bg-white rounded-xl border border-slate-200 p-4">
                 <h3 className="text-xs font-semibold text-slate-600 mb-3">Tasks per Project</h3>
