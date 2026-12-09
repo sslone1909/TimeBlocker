@@ -16,6 +16,8 @@ import { finishCloudSync } from './sync/CloudSync';
 import { finishSharedSync } from './sharing/sharingApi';
 import { useSharedStore } from './sharing/sharedStore';
 import { SharedPage } from './sharing/SharedPage';
+import { AssistantPanel } from './assistant/AssistantPanel';
+import { openAssistant } from './assistant/assistantStore';
 import type { Task } from './types';
 import './index.css';
 
@@ -143,6 +145,11 @@ function App() {
   const isMobile = useIsMobile();
   const closeMenu = () => { setMenuOpen(false); setShowAddCat(false); setShowEditCategories(false); setRenamingCatId(null); };
   const goTo = (tab: string) => { setActiveTab(tab); closeMenu(); };
+  const handleOpenAssistant = () => {
+    closeMenu();
+    if (plan === 'pro') openAssistant();
+    else openUpgrade('The assistant is a Pro feature: ask it to add tasks or plan whole projects for you.');
+  };
   const activeCategory = categories.find((c) => c.id === activeTab);
   const currentLabel = activeTab === 'calendar' ? 'Calendar'
     : activeTab === '__all_tasks__' ? 'All Tasks'
@@ -250,6 +257,12 @@ function App() {
             {menuOpen && (
               <nav className="absolute left-0 right-0 top-full bg-white border-b border-slate-200 shadow-lg max-h-[calc(100dvh-56px)] overflow-y-auto">
                 <div className="p-2">
+                  <button
+                    onClick={handleOpenAssistant}
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 mb-1 rounded-lg text-sm font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 text-left cursor-pointer"
+                  >
+                    <span aria-hidden="true">✨</span> Assistant
+                  </button>
                   <MobileNavItem active={activeTab === 'calendar'} onClick={() => goTo('calendar')} dot={null} label="Calendar" />
                   <MobileNavItem active={activeTab === '__all_tasks__'} onClick={() => goTo('__all_tasks__')} dot={null} label="All Tasks" />
                   {categories.length > 0 && <p className="px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Categories</p>}
@@ -385,6 +398,13 @@ function App() {
         {/* User / logout / edit categories */}
         <div className="relative flex flex-col items-end gap-0.5 flex-shrink-0">
           <div className="flex items-center gap-2">
+            <button
+              onClick={handleOpenAssistant}
+              className="flex items-center gap-1 text-xs font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 px-2 py-0.5 rounded-full cursor-pointer"
+              title="Ask the assistant to add tasks or plan a project"
+            >
+              <span aria-hidden="true">✨</span> Assistant
+            </button>
             <Link
               to="/profile"
               className="flex items-center gap-1.5 text-xs text-slate-600 hover:text-purple-700 rounded-full pr-1 hover:bg-purple-50 transition-colors"
@@ -523,6 +543,8 @@ function App() {
           <CategoryPage categoryId={activeTab} />
         )}
       </div>
+
+      <AssistantPanel />
 
       {/* Task Modal */}
       <TaskModal
