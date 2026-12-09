@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { format, parseISO } from 'date-fns';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { useStore } from '../store/useStore';
@@ -24,6 +24,9 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
   const [expandedGoals, setExpandedGoals] = useState<Record<string, boolean>>({});
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [newTaskDefaults, setNewTaskDefaults] = useState<{ categoryId?: string; goalId?: string } | null>(null);
+  // Kept stable so the task form doesn't reset while it's open
+  const newTaskSlot = useMemo(() => ({ date: format(new Date(), 'yyyy-MM-dd'), startSlot: 18 }), []);
   const [showAddProject, setShowAddProject] = useState(false);
   const [newProjectName, setNewProjectName] = useState('');
   const [newProjectColor, setNewProjectColor] = useState('bg-purple-500');
@@ -69,8 +72,13 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
   const toggleGoal = (id: string) =>
     setExpandedGoals((prev) => ({ ...prev, [id]: !prev[id] }));
 
-  const handleAddTask = () => {
+  // goalId: the project to add to; '' for no project. The category comes from the
+  // project if it has one, otherwise from this page.
+  const handleAddTask = (goalId: string = '') => {
+    const goal = goals.find((g) => g.id === goalId);
+    const pageCategory = isUnassigned ? undefined : categoryId;
     setEditingTask(null);
+    setNewTaskDefaults({ categoryId: goal?.categoryId || pageCategory, goalId });
     setModalOpen(true);
   };
 
@@ -169,7 +177,7 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
             </span>
           </div>
           <button
-            onClick={handleAddTask}
+            onClick={() => handleAddTask()}
             className="flex items-center gap-1 bg-purple-600 text-white text-sm font-medium px-3 py-1.5 rounded-md hover:bg-purple-700 transition-colors cursor-pointer"
           >
             + Add Task
@@ -305,7 +313,7 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
                   {/* Card footer */}
                   {!isEditing && <div className="flex items-center justify-between px-3 py-2 bg-slate-50 border-t border-slate-100">
                     <button
-                      onClick={() => handleAddTask()}
+                      onClick={() => handleAddTask(goal.id)}
                       className="text-xs text-purple-600 hover:text-purple-800 font-medium cursor-pointer"
                     >
                       + Add Task
@@ -339,7 +347,7 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
                   </div>
                 )}
                 <div className="flex items-center justify-between px-3 py-2 bg-slate-50 border-t border-slate-100">
-                  <button onClick={handleAddTask} className="text-xs text-purple-600 hover:text-purple-800 font-medium cursor-pointer">+ Add Task</button>
+                  <button onClick={() => handleAddTask()} className="text-xs text-purple-600 hover:text-purple-800 font-medium cursor-pointer">+ Add Task</button>
                   <button onClick={() => toggleGoal('__unassigned__')} className="text-xs text-slate-400 hover:text-slate-600 cursor-pointer">
                     {expandedGoals['__unassigned__'] !== false ? '− Hide' : '+ Show'} tasks
                   </button>
@@ -402,7 +410,8 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
       <TaskModal
         open={modalOpen}
         task={editingTask}
-        prefilledSlot={editingTask ? null : { date: format(new Date(), 'yyyy-MM-dd'), startSlot: 18 }}
+        prefilledSlot={editingTask ? null : newTaskSlot}
+        defaults={editingTask ? null : newTaskDefaults}
         onClose={() => { setModalOpen(false); setEditingTask(null); }}
       />
     </div>

@@ -8,6 +8,8 @@ interface TaskModalProps {
   open: boolean;
   task: Task | null;
   prefilledSlot: { date: string; startSlot: number } | null;
+  // For a new task: the category and project to start with (e.g. when adding from a project card)
+  defaults?: { categoryId?: string; goalId?: string } | null;
   onClose: () => void;
 }
 
@@ -56,7 +58,7 @@ const DURATION_OPTIONS = [
   { label: '8 hr', slots: 16 },
 ];
 
-export function TaskModal({ open, task, prefilledSlot, onClose }: TaskModalProps) {
+export function TaskModal({ open, task, prefilledSlot, defaults, onClose }: TaskModalProps) {
   const { categories, goals, tasks, addTask, updateTask, deleteTask, addCategory, addGoal } = useStore();
 
   const today = format(new Date(), 'yyyy-MM-dd');
@@ -109,8 +111,8 @@ export function TaskModal({ open, task, prefilledSlot, onClose }: TaskModalProps
       setNoDate(false);
       setStartSlot(prefilledSlot?.startSlot ?? 0);
       setDurationSlots(2);
-      setCategoryId(categories[0]?.id ?? '');
-      setGoalId(goals[0]?.id ?? '');
+      setCategoryId(defaults?.categoryId ?? categories[0]?.id ?? '');
+      setGoalId(defaults?.goalId ?? goals[0]?.id ?? '');
       setCost('');
       setNotes('');
       setCompleted(false);
@@ -126,7 +128,7 @@ export function TaskModal({ open, task, prefilledSlot, onClose }: TaskModalProps
     setShowNewGoal(false);
     setNewGoalName('');
     setNewGoalColor('bg-purple-500');
-  }, [open, task, prefilledSlot]);
+  }, [open, task, prefilledSlot, defaults]);
 
   if (!open) return null;
 
