@@ -5,6 +5,9 @@ import { useStore } from '../store/useStore';
 import { TaskModal } from './TaskModal';
 import { GanttChart } from './GanttChart';
 import { checkCanAddProject } from '../billing/plan';
+import { ShareDialog } from '../sharing/ShareDialog';
+import { useSharedStore } from '../sharing/sharedStore';
+import { deleteSharedProject } from '../sharing/sharingApi';
 import { ProjectDetailsFields } from './ProjectDetailsFields';
 import { emptyProjectDetails, detailsError, type ProjectDetails } from './projectDetails';
 import type { Goal, Task } from '../types';
@@ -61,6 +64,8 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
   const [editCategoryId, setEditCategoryId] = useState('');
   const [editDependsOnPrevious, setEditDependsOnPrevious] = useState(true);
   const [editDetails, setEditDetails] = useState<ProjectDetails>(emptyProjectDetails);
+  const [sharingGoal, setSharingGoal] = useState<Goal | null>(null);
+  const sharedProjects = useSharedStore((s) => s.projects);
 
   const isUnassigned = categoryId === '__unassigned__';
   const displayName = isUnassigned ? 'Unassigned Projects' : category?.name;
@@ -126,6 +131,23 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
       dependsOnPrevious: editDependsOnPrevious,
       ...cleanDetails(editDetails),
     });
+    setEditingGoalId(null);
+  };
+
+  // A shared project is deleted for everyone; the owner keeps its tasks, unassigned
+  const handleDeleteProject = async (goal: Goal) => {
+    const shared = sharedProjects[goal.id];
+    if (shared) {
+      const who = shared.members.length === 1 ? '1 other person' : `${shared.members.length} other people`;
+      if (!window.confirm(`"${goal.name}" is shared with ${who}. Deleting it removes it for everyone. Your copy of its tasks stays, without a project. Delete it?`)) return;
+      try {
+        await deleteSharedProject(goal.id);
+      } catch (err) {
+        window.alert(err instanceof Error ? err.message : 'Could not delete the shared project. Please try again.');
+        return;
+      }
+    }
+    deleteGoal(goal.id);
     setEditingGoalId(null);
   };
 
@@ -401,7 +423,7 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
                       <div className="flex gap-2">
                         <button onClick={handleSaveEdit} disabled={!editName.trim() || !!detailsError(editDetails)} className="flex-1 py-1.5 bg-purple-600 text-white text-xs font-medium rounded-lg hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">Save</button>
                         <button onClick={() => setEditingGoalId(null)} className="flex-1 py-1.5 bg-slate-100 text-slate-600 text-xs rounded-lg hover:bg-slate-200 cursor-pointer">Cancel</button>
-                        <button onClick={() => { deleteGoal(goal.id); setEditingGoalId(null); }} className="py-1.5 px-3 bg-red-50 text-red-500 text-xs rounded-lg hover:bg-red-100 cursor-pointer">Delete</button>
+                        <button onClick={() => handleDeleteProject(goal)} className="py-1.5 px-3 bg-red-50 text-red-500 text-xs rounded-lg hover:bg-red-100 cursor-pointer">Delete</button>
                       </div>
                     </div>
                   ) : (
@@ -437,6 +459,16 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
                       </div>
                       <div className="flex items-center gap-2 flex-shrink-0 ml-2">
                         <span className="text-xs text-slate-400">{completed}/{gt.length}</span>
+                        {sharedProjects[goal.id]?.members.length ? (
+                          <span className="text-[10px] font-medium text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded" title={sharedProjects[goal.id].members.map((m) => m.email).join(', ')}>
+                            👥 {sharedProjects[goal.id].members.length}
+                          </span>
+                        ) : null}
+                        <button onClick={() => setSharingGoal(goal)} className="text-purple-400 hover:text-purple-600 cursor-pointer leading-none" title="Share project" aria-label={`Share ${goal.name}`}>
+                          <svg viewBox="0 0 16 16" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <circle cx="6" cy="5" r="2.25" /><path d="M2 13c0-2.2 1.8-3.5 4-3.5s4 1.3 4 3.5" /><path d="M12.5 5.5v4M10.5 7.5h4" />
+                          </svg>
+                        </button>
                         <button onClick={() => openEdit(goal)} className="text-purple-400 hover:text-purple-600 cursor-pointer text-base leading-none" title="Edit project">✎</button>
                       </div>
                     </div>
@@ -587,6 +619,8 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
           </section>
         )}
       </div>
+
+      {sharingGoal && <ShareDialog goal={sharingGoal} onClose={() => setSharingGoal(null)} />}
 
       {/* Task modal */}
       <TaskModal

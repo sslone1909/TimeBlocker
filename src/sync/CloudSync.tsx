@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '@clerk/react'
 import { useStore, emptyUserData, pickUserData, type UserData } from '../store/useStore'
+import { sharedProjectIds, memberProjectIds } from '../sharing/sharedStore'
 
 // Before accounts, tasks were saved in the browser under this key. The first
 // person to sign in on that browser gets them moved into their account.
@@ -64,9 +65,19 @@ export default function CloudSync({ children }: { children: React.ReactNode }) {
       })
     }
 
+    // Shared projects and their tasks aren't in the private data (SharedSync loads them),
+    // so keep the ones already on screen when private data arrives.
     const apply = (data: UserData) => {
+      const shared = sharedProjectIds()
+      const memberOf = memberProjectIds()
+      const current = useStore.getState()
       applyingRemote = true
-      useStore.setState(data)
+      useStore.setState({
+        ...data,
+        sharedSignals: data.sharedSignals ?? [],
+        goals: [...data.goals.filter((g) => !memberOf.has(g.id)), ...current.goals.filter((g) => memberOf.has(g.id))],
+        tasks: [...data.tasks.filter((t) => !shared.has(t.goalId)), ...current.tasks.filter((t) => shared.has(t.goalId))],
+      })
       applyingRemote = false
     }
 

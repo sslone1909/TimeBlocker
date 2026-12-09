@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { Category, Goal, Task, Habit } from '../types';
+import { useSharedStore, sharedProjectIds, memberProjectIds } from '../sharing/sharedStore';
 
 // The saved part of the store. It's kept in each person's account (see
 // src/sync/useCloudSync.ts and api/data.ts), not in the browser.
@@ -8,6 +9,8 @@ export interface UserData {
   goals: Goal[];
   tasks: Task[];
   habits: Habit[];
+  // Ids of shared-project tasks this person marked as Signal (the mark is personal)
+  sharedSignals?: string[];
 }
 
 interface StoreState {
@@ -15,6 +18,7 @@ interface StoreState {
   goals: Goal[];
   tasks: Task[];
   habits: Habit[];
+  sharedSignals: string[];
   addTask: (task: Task) => void;
   updateTask: (task: Task) => void;
   deleteTask: (id: string) => void;
@@ -46,19 +50,33 @@ const defaultGoals: Goal[] = [
   { id: 'goal-2', name: 'Project B', color: 'bg-indigo-500' },
 ];
 
-export const emptyUserData = (): UserData => ({
+export const emptyUserData = (): UserData & { sharedSignals: string[] } => ({
   categories: defaultCategories,
   goals: defaultGoals,
   tasks: [],
   habits: [],
+  sharedSignals: [],
 });
 
-export const pickUserData = (s: UserData): UserData => ({
-  categories: s.categories,
-  goals: s.goals,
-  tasks: s.tasks,
-  habits: s.habits,
-});
+// The person's private data. Shared projects' tasks (and projects shared with them)
+// are stored in the shared tables instead, so they're left out here.
+export const pickUserData = (s: UserData): UserData => {
+  const shared = sharedProjectIds();
+  const memberOf = memberProjectIds();
+  return {
+    categories: s.categories,
+    goals: s.goals.filter((g) => !memberOf.has(g.id)),
+    tasks: s.tasks.filter((t) => !shared.has(t.goalId)),
+    habits: s.habits,
+    sharedSignals: useSharedStore.getState().loaded
+      ? s.tasks.filter((t) => t.signal && shared.has(t.goalId)).map((t) => t.id)
+      : s.sharedSignals ?? [],
+  };
+};
+
+// Told about every task deleted by the person (used to delete shared tasks for everyone)
+let taskDeleteListener: ((task: Task) => void) | null = null;
+export const setTaskDeleteListener = (fn: ((task: Task) => void) | null) => { taskDeleteListener = fn; };
 
 export const useStore = create<StoreState>()(
     (set) => ({
@@ -73,7 +91,11 @@ export const useStore = create<StoreState>()(
         })),
 
       deleteTask: (id) =>
-        set((state) => ({ tasks: state.tasks.filter((t) => t.id !== id) })),
+        set((state) => {
+          const task = state.tasks.find((t) => t.id === id);
+          if (task) taskDeleteListener?.(task);
+          return { tasks: state.tasks.filter((t) => t.id !== id) };
+        }),
 
       toggleTask: (id) =>
         set((state) => ({

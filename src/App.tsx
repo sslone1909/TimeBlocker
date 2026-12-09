@@ -12,6 +12,9 @@ import { Logo } from './components/Logo';
 import { checkCanAddCategory, openUpgrade, usePlanStore } from './billing/plan';
 import { useStore, emptyUserData } from './store/useStore';
 import { finishCloudSync } from './sync/CloudSync';
+import { finishSharedSync } from './sharing/sharingApi';
+import { useSharedStore } from './sharing/sharedStore';
+import { SharedPage } from './sharing/SharedPage';
 import type { Task } from './types';
 import './index.css';
 
@@ -28,6 +31,7 @@ function App() {
   const { user: clerkUser } = useUser();
   const { categories, addCategory, updateCategory, deleteCategory, rolloverTasks } = useStore();
   const plan = usePlanStore((s) => s.plan);
+  const sharedWithMeCount = useSharedStore((s) => Object.values(s.projects).filter((p) => p.role === 'member').length);
   const planLoaded = usePlanStore((s) => s.loaded);
   const user = clerkUser
     ? { name: clerkUser.firstName || clerkUser.primaryEmailAddress?.emailAddress || '', imageUrl: clerkUser.imageUrl }
@@ -113,7 +117,9 @@ function App() {
   }, []);
 
   const handleLogout = async () => {
+    await finishSharedSync();
     await finishCloudSync();
+    useSharedStore.setState({ loaded: false, projects: {} });
     useStore.setState(emptyUserData());
     signOut({ redirectUrl: '/login' });
   };
@@ -169,6 +175,20 @@ function App() {
             <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: activeTab === '__unassigned__' ? 'white' : '#94a3b8' }} />
             Unassigned
           </button>
+
+          {/* Projects other people shared with me */}
+          {sharedWithMeCount > 0 && (
+            <button
+              onClick={() => setActiveTab('__shared__')}
+              className={`px-4 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors cursor-pointer flex items-center gap-1.5 ${
+                activeTab === '__shared__' ? 'bg-purple-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              <span aria-hidden="true">👥</span>
+              Shared with me
+              <span className={`text-[10px] font-semibold px-1.5 rounded-full ${activeTab === '__shared__' ? 'bg-white/20' : 'bg-purple-100 text-purple-700'}`}>{sharedWithMeCount}</span>
+            </button>
+          )}
 
           {/* Add category button + dropdown */}
           <div className="relative">
@@ -386,6 +406,8 @@ function App() {
               </div>
             </>
           )
+        ) : activeTab === '__shared__' ? (
+          <SharedPage />
         ) : activeTab === '__all_tasks__' ? (
           <AllTasksPage onAddTask={handleOpenAddTask} />
         ) : (

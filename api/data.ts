@@ -11,6 +11,8 @@ const sql = neon(process.env.DATABASE_URL!)
 
 const MAX_BYTES = 2_000_000
 const KEYS = ['categories', 'goals', 'tasks', 'habits'] as const
+// Optional: ids of shared-project tasks this person marked as Signal (the mark is personal)
+const OPTIONAL_KEYS = ['sharedSignals'] as const
 
 async function getUserId(request: Request): Promise<string | null> {
   const state = await clerk.authenticateRequest(request)
@@ -49,7 +51,10 @@ async function handlePut(request: Request) {
     return json({ error: 'Expected categories, goals, tasks and habits arrays' }, 400)
   }
 
-  const data = Object.fromEntries(KEYS.map((k) => [k, body[k]]))
+  const data = Object.fromEntries([
+    ...KEYS.map((k) => [k, body[k]]),
+    ...OPTIONAL_KEYS.filter((k) => Array.isArray(body[k])).map((k) => [k, body[k]]),
+  ])
   await sql`
     INSERT INTO user_data (user_id, data, updated_at)
     VALUES (${userId}, ${JSON.stringify(data)}::jsonb, now())
