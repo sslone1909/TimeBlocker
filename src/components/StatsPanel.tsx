@@ -35,8 +35,15 @@ function DeleteButton({ onClick }: { onClick: () => void }) {
 const UNDO_MS = 6000;
 
 export function StatsPanel() {
-  const { categories, tasks, toggleSignal, deleteTask, addTask } = useStore();
+  const { categories, goals, tasks, toggleSignal, deleteTask, addTask } = useStore();
   const [lastDeleted, setLastDeleted] = useState<Task | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState('');
+
+  const closeSearch = () => {
+    setSearchOpen(false);
+    setQuery('');
+  };
 
   useEffect(() => {
     if (!lastDeleted) return;
@@ -60,6 +67,16 @@ export function StatsPanel() {
     .filter((t) => !t.signal)
     .sort((a, b) => (a.date === '' ? 1 : b.date === '' ? -1 : a.date.localeCompare(b.date)));
   const activeSignalCount = tasks.filter((t) => t.signal && !t.completed).length;
+
+  // Search matches the task title, notes, category and project names
+  const q = query.trim().toLowerCase();
+  const shownNoiseTasks = q
+    ? noiseTasks.filter((t) => {
+        const cat = categories.find((c) => c.id === t.categoryId);
+        const goal = goals.find((g) => g.id === t.goalId);
+        return [t.title, t.notes, cat?.name, goal?.name].some((s) => s?.toLowerCase().includes(q));
+      })
+    : noiseTasks;
 
   return (
     <div className="w-80 flex-shrink-0 bg-white border-l border-slate-200 flex flex-col overflow-hidden">
@@ -106,14 +123,53 @@ export function StatsPanel() {
         <section>
           <div className="flex items-center justify-between mb-2">
             <h3 className="text-sm font-semibold text-slate-800">Noise</h3>
-            <span className="text-xs text-slate-400">{activeSignalCount}/3 signal</span>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-slate-400">{activeSignalCount}/3 signal</span>
+              <button
+                onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
+                className={`w-6 h-6 flex items-center justify-center rounded transition-colors cursor-pointer ${
+                  searchOpen ? 'text-purple-600 bg-purple-50' : 'text-slate-400 hover:text-purple-600 hover:bg-slate-50'
+                }`}
+                title={searchOpen ? 'Close search' : 'Search tasks'}
+                aria-label={searchOpen ? 'Close search' : 'Search tasks'}
+                aria-expanded={searchOpen}
+              >
+                <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="7" cy="7" r="4.5" />
+                  <path d="M10.5 10.5 14 14" />
+                </svg>
+              </button>
+            </div>
           </div>
+
+          {searchOpen && (
+            <div className="mb-2">
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => e.key === 'Escape' && closeSearch()}
+                placeholder="Search tasks to promote…"
+                aria-label="Search tasks"
+                autoFocus
+                className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-500"
+              />
+              {q && (
+                <p className="text-xs text-slate-400 mt-1">
+                  {shownNoiseTasks.length} {shownNoiseTasks.length === 1 ? 'match' : 'matches'}
+                  {activeSignalCount >= 3 && ' · Signal is full (3/3): clear one to promote another'}
+                </p>
+              )}
+            </div>
+          )}
 
           {noiseTasks.length === 0 ? (
             <p className="text-xs text-slate-400">No tasks.</p>
+          ) : shownNoiseTasks.length === 0 ? (
+            <p className="text-xs text-slate-400">No tasks match "{query.trim()}".</p>
           ) : (
             <div className="space-y-1">
-              {noiseTasks.map((task) => {
+              {shownNoiseTasks.map((task) => {
                 const cat = categories.find((c) => c.id === task.categoryId);
                 const canSignal = task.completed || activeSignalCount < 3;
                 return (
