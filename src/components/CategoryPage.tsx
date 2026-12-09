@@ -137,9 +137,9 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
         </div>
 
         <div className="flex items-center gap-3 text-xs text-slate-400 flex-shrink-0">
-          <span>{durationLabel}</span>
+          {task.date !== '' && <span>{durationLabel}</span>}
           {task.cost != null && <span className="text-green-600">${task.cost}</span>}
-          <span>{format(parseISO(task.date), 'MMM d')}</span>
+          <span>{task.date ? format(parseISO(task.date), 'MMM d') : 'No date'}</span>
         </div>
 
         <button

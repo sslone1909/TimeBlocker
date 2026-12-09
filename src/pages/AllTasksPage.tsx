@@ -12,6 +12,7 @@ const TAILWIND_TO_HEX: Record<string, string> = {
 function toHex(c: string) { return TAILWIND_TO_HEX[c] ?? '#a855f7'; }
 
 function friendlyDate(dateStr: string): string {
+  if (dateStr === '') return 'No date';
   const d = parseISO(dateStr);
   if (isToday(d)) return 'Today — ' + format(d, 'MMM d, yyyy');
   if (isTomorrow(d)) return 'Tomorrow — ' + format(d, 'MMM d, yyyy');
@@ -45,7 +46,10 @@ export function AllTasksPage({ onAddTask }: AllTasksPageProps) {
     if (!groups[task.date]) groups[task.date] = [];
     groups[task.date].push(task);
   }
-  const sortedDates = Object.keys(groups).sort();
+  // Dated groups in order, then the no-date group last
+  const sortedDates = Object.keys(groups).sort((a, b) =>
+    a === '' ? 1 : b === '' ? -1 : a.localeCompare(b)
+  );
 
   const toggleDateCollapse = (date: string) =>
     setCollapsedDates((prev) => ({ ...prev, [date]: !prev[date] }));
@@ -98,7 +102,7 @@ export function AllTasksPage({ onAddTask }: AllTasksPageProps) {
           {task.cost != null && (
             <span className="text-xs text-green-600 font-medium">${task.cost}</span>
           )}
-          <span className="text-xs text-slate-400">{durationLabel}</span>
+          {task.date !== '' && <span className="text-xs text-slate-400">{durationLabel}</span>}
           {cat && (
             <div className="flex items-center gap-1">
               <span className="w-2 h-2 rounded-full" style={{ backgroundColor: toHex(cat.color) }} />

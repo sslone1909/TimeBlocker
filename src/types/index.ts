@@ -20,7 +20,7 @@ export interface CustomField {
 export interface Task {
   id: string;
   title: string;
-  date: string; // 'YYYY-MM-DD'
+  date: string; // 'YYYY-MM-DD', or '' for a task with no date (kept off the calendar)
   startSlot: number; // 0-47 (30-min slots, 0 = midnight)
   durationSlots: number; // number of 30-min slots
   categoryId: string;

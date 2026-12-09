@@ -135,7 +135,7 @@ export const useStore = create<StoreState>()(
       rolloverTasks: (today) =>
         set((state) => ({
           tasks: state.tasks.map((t) =>
-            !t.completed && !t.recurring && t.date < today
+            !t.completed && !t.recurring && t.date !== '' && t.date < today
               ? { ...t, date: today }
               : t
           ),

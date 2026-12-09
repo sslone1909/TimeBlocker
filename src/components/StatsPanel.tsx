@@ -58,7 +58,7 @@ export function StatsPanel() {
   const signalTasks = tasks.filter((t) => t.signal);
   const noiseTasks = tasks
     .filter((t) => !t.signal)
-    .sort((a, b) => a.date.localeCompare(b.date));
+    .sort((a, b) => (a.date === '' ? 1 : b.date === '' ? -1 : a.date.localeCompare(b.date)));
   const activeSignalCount = tasks.filter((t) => t.signal && !t.completed).length;
 
   return (
@@ -91,7 +91,7 @@ export function StatsPanel() {
                       <div className={`text-xs font-medium text-slate-700 truncate ${task.completed ? 'line-through' : ''}`}>{task.title}</div>
                       <div className="flex items-center gap-1 mt-0.5">
                         {cat && <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: toHex(cat.color) }} />}
-                        <span className="text-xs text-slate-400">{task.date}</span>
+                        <span className="text-xs text-slate-400">{task.date || 'No date'}</span>
                       </div>
                     </div>
                     <DeleteButton onClick={() => handleDelete(task)} />

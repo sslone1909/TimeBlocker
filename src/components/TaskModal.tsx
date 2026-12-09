@@ -63,6 +63,7 @@ export function TaskModal({ open, task, prefilledSlot, onClose }: TaskModalProps
 
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(today);
+  const [noDate, setNoDate] = useState(false);
   const [startSlot, setStartSlot] = useState(0);
   const [durationSlots, setDurationSlots] = useState(2);
   const [categoryId, setCategoryId] = useState('');
@@ -90,7 +91,8 @@ export function TaskModal({ open, task, prefilledSlot, onClose }: TaskModalProps
 
     if (task) {
       setTitle(task.title);
-      setDate(task.date);
+      setDate(task.date || today);
+      setNoDate(task.date === '');
       setStartSlot(task.startSlot);
       setDurationSlots(task.durationSlots);
       setCategoryId(task.categoryId);
@@ -104,6 +106,7 @@ export function TaskModal({ open, task, prefilledSlot, onClose }: TaskModalProps
     } else {
       setTitle('');
       setDate(prefilledSlot?.date ?? today);
+      setNoDate(false);
       setStartSlot(prefilledSlot?.startSlot ?? 0);
       setDurationSlots(2);
       setCategoryId(categories[0]?.id ?? '');
@@ -116,6 +119,7 @@ export function TaskModal({ open, task, prefilledSlot, onClose }: TaskModalProps
       setRecurringDays([]);
     }
 
+    setConflictError(null);
     setShowNewCategory(false);
     setNewCatName('');
     setNewCatColor('bg-purple-500');
@@ -129,7 +133,7 @@ export function TaskModal({ open, task, prefilledSlot, onClose }: TaskModalProps
   const handleSave = () => {
     if (!title.trim()) return;
 
-    const conflict = tasks.find((t) => {
+    const conflict = !noDate && tasks.find((t) => {
       if (t.id === task?.id) return false;
       if (t.date !== date) return false;
       return startSlot < t.startSlot + t.durationSlots && t.startSlot < startSlot + durationSlots;
@@ -144,7 +148,7 @@ export function TaskModal({ open, task, prefilledSlot, onClose }: TaskModalProps
     const savedTask: Task = {
       id: task?.id ?? uuidv4(),
       title: title.trim(),
-      date,
+      date: noDate ? '' : date,
       startSlot,
       durationSlots,
       categoryId,
@@ -153,8 +157,8 @@ export function TaskModal({ open, task, prefilledSlot, onClose }: TaskModalProps
       completed,
       customFields,
       notes,
-      recurring,
-      recurringDays: recurring ? recurringDays : [],
+      recurring: noDate ? false : recurring,
+      recurringDays: !noDate && recurring ? recurringDays : [],
     };
 
     if (task) {
@@ -238,6 +242,22 @@ export function TaskModal({ open, task, prefilledSlot, onClose }: TaskModalProps
             />
           </div>
 
+          {/* No date */}
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              id="noDate"
+              checked={noDate}
+              onChange={(e) => { setNoDate(e.target.checked); setConflictError(null); }}
+              className="w-4 h-4 accent-purple-600"
+            />
+            <label htmlFor="noDate" className="text-sm font-medium text-slate-700 cursor-pointer">
+              No date (keep it off the calendar)
+            </label>
+          </div>
+
+          {!noDate && (
+            <>
           {/* Date + Start Time */}
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -284,6 +304,8 @@ export function TaskModal({ open, task, prefilledSlot, onClose }: TaskModalProps
               ))}
             </select>
           </div>
+            </>
+          )}
 
           {/* Category */}
           <div>
@@ -485,6 +507,7 @@ export function TaskModal({ open, task, prefilledSlot, onClose }: TaskModalProps
           </div>
 
           {/* Recurring */}
+          {!noDate && (
           <div>
             <div className="flex items-center gap-2 mb-2">
               <input
@@ -532,6 +555,7 @@ export function TaskModal({ open, task, prefilledSlot, onClose }: TaskModalProps
               </div>
             )}
           </div>
+          )}
 
           {/* Completed */}
           <div className="flex items-center gap-2">
