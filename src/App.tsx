@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useClerk, useUser } from '@clerk/react';
+import { Link } from 'react-router-dom';
 import { format, addDays, addWeeks, addMonths, subDays, subWeeks, subMonths, startOfWeek, isToday } from 'date-fns';
 import { CalendarPanel } from './components/CalendarPanel';
 import { StatsPanel } from './components/StatsPanel';
@@ -26,7 +27,7 @@ function App() {
   const { user: clerkUser } = useUser();
   const { categories, addCategory, updateCategory, deleteCategory, rolloverTasks } = useStore();
   const user = clerkUser
-    ? { name: clerkUser.firstName || clerkUser.primaryEmailAddress?.emailAddress || '' }
+    ? { name: clerkUser.firstName || clerkUser.primaryEmailAddress?.emailAddress || '', imageUrl: clerkUser.imageUrl }
     : null;
   const [view, setView] = useState<ViewType>('day');
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
@@ -207,7 +208,15 @@ function App() {
         {/* User / logout / edit categories */}
         <div className="relative flex flex-col items-end gap-0.5 flex-shrink-0">
           <div className="flex items-center gap-2">
-            {user?.name && <span className="text-xs text-slate-500 truncate max-w-[100px]">{user.name}</span>}
+            <Link
+              to="/profile"
+              className="flex items-center gap-1.5 text-xs text-slate-600 hover:text-purple-700 rounded-full pr-1 hover:bg-purple-50 transition-colors"
+              title="My Profile"
+            >
+              {user?.imageUrl && <img src={user.imageUrl} alt="" className="w-5 h-5 rounded-full object-cover" />}
+              <span className="truncate max-w-[100px]">My Profile</span>
+            </Link>
+            <span className="text-slate-200" aria-hidden="true">|</span>
             <button onClick={handleLogout} className="text-xs text-slate-500 hover:text-slate-800 cursor-pointer whitespace-nowrap">Logout</button>
           </div>
           <button

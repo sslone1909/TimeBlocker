@@ -1,12 +1,13 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useNavigate } from 'react-router-dom'
 import { ClerkProvider, useAuth } from '@clerk/react'
 import './index.css'
 import App from './App.tsx'
 import LandingPage from './pages/LandingPage.tsx'
 import SignupPage from './pages/SignupPage.tsx'
 import LoginPage from './pages/LoginPage.tsx'
+import ProfilePage from './pages/ProfilePage.tsx'
 import CloudSync from './sync/CloudSync.tsx'
 
 const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
@@ -52,7 +53,11 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/" element={<LandingPage />} />
           <Route path="/signup/*" element={<SignupPage />} />
           <Route path="/login/*" element={<LoginPage />} />
-          <Route path="/app" element={<ProtectedRoute><CloudSync><App /></CloudSync></ProtectedRoute>} />
+          {/* Signed-in pages share one CloudSync, so moving between them keeps saving without reloading */}
+          <Route element={<ProtectedRoute><CloudSync><Outlet /></CloudSync></ProtectedRoute>}>
+            <Route path="/app" element={<App />} />
+            <Route path="/profile/*" element={<ProfilePage />} />
+          </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </ClerkWithRouter>
