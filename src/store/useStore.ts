@@ -23,6 +23,7 @@ interface StoreState {
   updateCategory: (cat: Category) => void;
   addGoal: (goal: Goal) => void;
   updateGoal: (goal: Goal) => void;
+  reorderGoals: (orderedIds: string[]) => void;
   deleteCategory: (id: string) => void;
   deleteGoal: (id: string) => void;
   toggleSignal: (id: string) => void;
@@ -96,6 +97,17 @@ export const useStore = create<StoreState>()(
         set((state) => ({
           goals: state.goals.map((g) => (g.id === goal.id ? goal : g)),
         })),
+
+      // Puts the given goals in this order, in the slots they already hold in the list
+      reorderGoals: (orderedIds) =>
+        set((state) => {
+          const ids = new Set(orderedIds);
+          const byId = new Map(state.goals.map((g) => [g.id, g]));
+          let i = 0;
+          return {
+            goals: state.goals.map((g) => (ids.has(g.id) ? byId.get(orderedIds[i++]) ?? g : g)),
+          };
+        }),
 
       deleteCategory: (id) =>
         set((state) => ({

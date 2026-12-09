@@ -9,6 +9,9 @@ export interface Goal {
   name: string;
   color: string;
   categoryId?: string;
+  // Projects are ordered by their place in the goals list. Unless this is false,
+  // a project waits for the one before it in its category to be completed.
+  dependsOnPrevious?: boolean;
 }
 
 export interface CustomField {

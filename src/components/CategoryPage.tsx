@@ -3,7 +3,8 @@ import { format, parseISO } from 'date-fns';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { useStore } from '../store/useStore';
 import { TaskModal } from './TaskModal';
-import type { Task } from '../types';
+import { GanttChart } from './GanttChart';
+import type { Goal, Task } from '../types';
 
 const TAILWIND_TO_HEX: Record<string, string> = {
   'bg-purple-500': '#a855f7', 'bg-blue-500': '#3b82f6', 'bg-green-500': '#22c55e',
@@ -18,11 +19,13 @@ interface CategoryPageProps {
 }
 
 export function CategoryPage({ categoryId }: CategoryPageProps) {
-  const { categories, goals, tasks, toggleTask, toggleSignal, addGoal, updateGoal, deleteGoal } = useStore();
+  const { categories, goals, tasks, toggleTask, toggleSignal, addGoal, updateGoal, deleteGoal, reorderGoals } = useStore();
   const category = categories.find((c) => c.id === categoryId);
 
   const [expandedGoals, setExpandedGoals] = useState<Record<string, boolean>>({});
-  const [activeTab, setActiveTab] = useState<'projects' | 'analytics'>('projects');
+  const [activeTab, setActiveTab] = useState<'projects' | 'analytics' | 'gantt'>('projects');
+  const [dragGoalId, setDragGoalId] = useState<string | null>(null);
+  const [dragOverGoalId, setDragOverGoalId] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [newTaskDefaults, setNewTaskDefaults] = useState<{ categoryId?: string; goalId?: string } | null>(null);
@@ -35,6 +38,7 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
   const [editName, setEditName] = useState('');
   const [editColor, setEditColor] = useState('bg-purple-500');
   const [editCategoryId, setEditCategoryId] = useState('');
+  const [editDependsOnPrevious, setEditDependsOnPrevious] = useState(true);
 
   const isUnassigned = categoryId === '__unassigned__';
   const displayName = isUnassigned ? 'Unassigned Projects' : category?.name;
@@ -50,23 +54,40 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
     ? goals.filter((g) => !g.categoryId)
     : goals.filter((g) => g.categoryId === categoryId);
 
-  const goalGroups = categoryGoals.map((goal) => ({
-    goal,
-    tasks: catTasks.filter((t) => t.goalId === goal.id),
-  }));
+  // A project is completed once it has tasks and all of them are done
+  const isProjectDone = (ts: Task[]) => ts.length > 0 && ts.every((t) => t.completed);
+
+  const goalGroups = categoryGoals.map((goal, i) => {
+    const gt = catTasks.filter((t) => t.goalId === goal.id);
+    const dependsOn = i > 0 && goal.dependsOnPrevious !== false ? categoryGoals[i - 1] : null;
+    const dependsOnDone = dependsOn ? isProjectDone(catTasks.filter((t) => t.goalId === dependsOn.id)) : true;
+    return { goal, tasks: gt, dependsOn, blocked: !dependsOnDone };
+  });
+
+  // Move a project to another project's place in the order
+  const moveGoal = (goalId: string, toIndex: number) => {
+    const ids = categoryGoals.map((g) => g.id);
+    const from = ids.indexOf(goalId);
+    if (from === -1 || toIndex < 0 || toIndex >= ids.length || from === toIndex) return;
+    ids.splice(from, 1);
+    ids.splice(toIndex, 0, goalId);
+    reorderGoals(ids);
+  };
 
   const unassignedTasks = catTasks.filter((t) => !t.goalId || !categoryGoals.find((g) => g.id === t.goalId));
 
-  const openEdit = (goal: { id: string; name: string; color: string; categoryId?: string }) => {
+  const openEdit = (goal: Goal) => {
     setEditingGoalId(goal.id);
     setEditName(goal.name);
     setEditColor(goal.color);
     setEditCategoryId(goal.categoryId ?? categoryId);
+    setEditDependsOnPrevious(goal.dependsOnPrevious !== false);
   };
 
   const handleSaveEdit = () => {
     if (!editingGoalId || !editName.trim()) return;
-    updateGoal({ id: editingGoalId, name: editName.trim(), color: editColor, categoryId: editCategoryId });
+    const existing = goals.find((g) => g.id === editingGoalId);
+    updateGoal({ ...existing, id: editingGoalId, name: editName.trim(), color: editColor, categoryId: editCategoryId, dependsOnPrevious: editDependsOnPrevious });
     setEditingGoalId(null);
   };
 
@@ -188,7 +209,7 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
         {/* Tabs: Projects | Analytics */}
         <div className="flex items-center justify-between mb-4 border-b border-slate-200">
           <div className="flex gap-1" role="tablist">
-            {(['projects', 'analytics'] as const).map((tab) => (
+            {(['projects', 'analytics', 'gantt'] as const).map((tab) => (
               <button
                 key={tab}
                 role="tab"
@@ -200,7 +221,7 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
                     : 'text-slate-400 border-transparent hover:text-slate-600'
                 }`}
               >
-                {tab === 'projects' ? 'Projects' : 'Analytics'}
+                {tab === 'projects' ? 'Projects' : tab === 'analytics' ? 'Analytics' : 'Gantt'}
               </button>
             ))}
           </div>
@@ -254,13 +275,33 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
 
           {/* Responsive project card grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {goalGroups.map(({ goal, tasks: gt }) => {
+            {goalGroups.map(({ goal, tasks: gt, dependsOn, blocked }, index) => {
               const completed = gt.filter((t) => t.completed).length;
               const pct = gt.length > 0 ? Math.round((completed / gt.length) * 100) : 0;
               const isOpen = expandedGoals[goal.id] !== false;
               const isEditing = editingGoalId === goal.id;
               return (
-                <div key={goal.id} className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
+                <div
+                  key={goal.id}
+                  data-project-card
+                  onDragOver={(e) => {
+                    if (!dragGoalId) return;
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    if (dragOverGoalId !== goal.id) setDragOverGoalId(goal.id);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (dragGoalId) moveGoal(dragGoalId, index);
+                    setDragGoalId(null);
+                    setDragOverGoalId(null);
+                  }}
+                  className={`bg-white border rounded-xl overflow-hidden flex flex-col transition-all ${
+                    dragOverGoalId === goal.id && dragGoalId !== goal.id
+                      ? 'border-purple-400 ring-2 ring-purple-200'
+                      : 'border-slate-200'
+                  } ${dragGoalId === goal.id ? 'opacity-50' : ''}`}
+                >
                   {/* Inline edit form */}
                   {isEditing ? (
                     <div className="px-4 py-4 space-y-3 border-b border-slate-100">
@@ -295,6 +336,17 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
                           ))}
                         </select>
                       </div>
+                      {index > 0 && (
+                        <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={editDependsOnPrevious}
+                            onChange={(e) => setEditDependsOnPrevious(e.target.checked)}
+                            className="w-3.5 h-3.5 accent-purple-600"
+                          />
+                          Wait for "{categoryGoals[index - 1].name}" to be completed first
+                        </label>
+                      )}
                       <div className="flex gap-2">
                         <button onClick={handleSaveEdit} className="flex-1 py-1.5 bg-purple-600 text-white text-xs font-medium rounded-lg hover:bg-purple-700 cursor-pointer">Save</button>
                         <button onClick={() => setEditingGoalId(null)} className="flex-1 py-1.5 bg-slate-100 text-slate-600 text-xs rounded-lg hover:bg-slate-200 cursor-pointer">Cancel</button>
@@ -306,6 +358,29 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
                   <div className="px-4 pt-4 pb-3 border-b border-slate-100">
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2 min-w-0">
+                        {categoryGoals.length > 1 && (
+                          <button
+                            draggable
+                            onDragStart={(e) => {
+                              setDragGoalId(goal.id);
+                              e.dataTransfer.effectAllowed = 'move';
+                              e.dataTransfer.setData('text/plain', goal.id);
+                              const card = e.currentTarget.closest('[data-project-card]');
+                              if (card) e.dataTransfer.setDragImage(card, 24, 24);
+                            }}
+                            onDragEnd={() => { setDragGoalId(null); setDragOverGoalId(null); }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); moveGoal(goal.id, index - 1); }
+                              if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); moveGoal(goal.id, index + 1); }
+                            }}
+                            className="flex-shrink-0 -ml-1 px-0.5 text-slate-300 hover:text-slate-500 cursor-grab active:cursor-grabbing text-sm leading-none"
+                            title="Drag to reorder (or focus and use arrow keys)"
+                            aria-label={`Reorder ${goal.name}, position ${index + 1} of ${categoryGoals.length}`}
+                          >
+                            ⠿
+                          </button>
+                        )}
+                        <span className="flex-shrink-0 text-[10px] font-semibold text-slate-500 bg-slate-100 rounded px-1.5 py-0.5">{index + 1}</span>
                         <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: toHex(goal.color) }} />
                         <span className="text-sm font-semibold text-slate-800 truncate">{goal.name}</span>
                       </div>
@@ -318,6 +393,14 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
                       <div className="h-1.5 rounded-full bg-purple-500 transition-all" style={{ width: `${pct}%` }} />
                     </div>
                     <p className="text-xs text-slate-400 mt-1">{pct}% complete</p>
+                    {dependsOn && (
+                      <p
+                        className={`text-xs mt-1.5 truncate ${blocked ? 'text-amber-600' : 'text-green-600'}`}
+                        title={blocked ? `"${dependsOn.name}" should be completed before this project` : `"${dependsOn.name}" is completed`}
+                      >
+                        {blocked ? `⏳ Waiting on ${dependsOn.name}` : `✓ After ${dependsOn.name}`}
+                      </p>
+                    )}
                   </div>
                   )}
 
@@ -387,6 +470,14 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
             )}
           </div>
         </section>
+        )}
+
+        {/* Gantt tab */}
+        {activeTab === 'gantt' && (
+          <GanttChart
+            rows={goalGroups.map(({ goal, tasks: gt, dependsOn }) => ({ goal, tasks: gt, dependsOn }))}
+            toHex={toHex}
+          />
         )}
 
         {/* Analytics tab */}
