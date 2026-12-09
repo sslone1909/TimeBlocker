@@ -7,6 +7,7 @@ import { TaskModal } from './components/TaskModal';
 import { CategoryPage } from './components/CategoryPage';
 import { AllTasksPage } from './pages/AllTasksPage';
 import { MyDayPage } from './pages/MyDayPage';
+import { Logo } from './components/Logo';
 import { useStore, emptyUserData } from './store/useStore';
 import { finishCloudSync } from './sync/CloudSync';
 import type { Task } from './types';
@@ -116,7 +117,7 @@ function App() {
     <div className="h-screen flex flex-col bg-slate-50">
       {/* Row 1: Logo + Tab Nav + User */}
       <div className="flex items-center justify-between px-4 py-2.5 bg-white border-b border-slate-200 shadow-sm flex-shrink-0">
-        <div className="text-xl font-bold text-purple-600 w-32">TimeBlock</div>
+        <div className="flex-shrink-0 mr-3"><Logo /></div>
 
         {/* Tab navigation */}
         <div className="flex items-center gap-0.5 flex-wrap justify-center">

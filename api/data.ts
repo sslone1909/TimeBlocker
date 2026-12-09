@@ -1,4 +1,4 @@
-// Each signed-in person's TimeBlock data (tasks, habits, categories, goals),
+// Each signed-in person's Listen to Signal data (tasks, habits, categories, goals),
 // stored as one JSON document per Clerk user.
 import { createClerkClient } from '@clerk/backend'
 import { neon } from '@neondatabase/serverless'
