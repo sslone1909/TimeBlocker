@@ -25,21 +25,19 @@ interface Span {
   pct: number;
 }
 
-// A project's span runs from its first dated task to its last; undated tasks don't count
-function projectSpan(tasks: Task[]): Span | null {
-  const dated = tasks.filter((t) => t.date !== '');
-  if (dated.length === 0) return null;
-  const dates = dated.map((t) => t.date).sort();
+// A project's bar runs from its own start date to its end date; the share done comes from its tasks
+function projectSpan(goal: Goal, tasks: Task[]): Span | null {
+  if (!goal.startDate || !goal.endDate || goal.endDate < goal.startDate) return null;
   const done = tasks.filter((t) => t.completed).length;
   return {
-    start: parseISO(dates[0]),
-    end: parseISO(dates[dates.length - 1]),
+    start: parseISO(goal.startDate),
+    end: parseISO(goal.endDate),
     pct: tasks.length ? Math.round((done / tasks.length) * 100) : 0,
   };
 }
 
 export function GanttChart({ rows, toHex }: GanttChartProps) {
-  const spans = rows.map((r) => projectSpan(r.tasks));
+  const spans = rows.map((r) => projectSpan(r.goal, r.tasks));
   const known = spans.filter((s): s is Span => s !== null);
 
   if (rows.length === 0) {
@@ -55,8 +53,8 @@ export function GanttChart({ rows, toHex }: GanttChartProps) {
     return (
       <div className="text-center py-12 text-slate-400">
         <div className="text-3xl mb-2">📅</div>
-        <div className="text-sm">No dated tasks to plot yet.</div>
-        <div className="text-xs mt-1">Give tasks in these projects a date to see them on the timeline.</div>
+        <div className="text-sm">No project dates to plot yet.</div>
+        <div className="text-xs mt-1">Set a start and end date on your projects (✎ on the Projects tab) to see them here.</div>
       </div>
     );
   }
@@ -113,7 +111,7 @@ export function GanttChart({ rows, toHex }: GanttChartProps) {
                 </div>
                 <div className={`text-[10px] pl-[18px] truncate ${conflict ? 'text-red-500' : 'text-slate-400'}`}>
                   {!span
-                    ? 'No dated tasks'
+                    ? 'No dates set'
                     : conflict
                     ? `Starts before ${r.dependsOn?.name} ends`
                     : `${format(span.start, 'MMM d')} – ${format(span.end, 'MMM d')} · ${span.pct}%`}
@@ -210,7 +208,7 @@ export function GanttChart({ rows, toHex }: GanttChartProps) {
         </div>
       </div>
       <div className="px-4 py-2 border-t border-slate-100 text-[11px] text-slate-400 flex flex-wrap gap-x-4 gap-y-1">
-        <span>Bars run from a project's first dated task to its last; the solid part is the share done.</span>
+        <span>Bars run from each project's start date to its end date; the solid part is the share of its tasks done.</span>
         <span className="text-red-400">Red arrow: starts before the project it waits on has finished.</span>
       </div>
     </div>

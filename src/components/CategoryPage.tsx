@@ -4,6 +4,8 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 
 import { useStore } from '../store/useStore';
 import { TaskModal } from './TaskModal';
 import { GanttChart } from './GanttChart';
+import { ProjectDetailsFields } from './ProjectDetailsFields';
+import { emptyProjectDetails, detailsError, type ProjectDetails } from './projectDetails';
 import type { Goal, Task } from '../types';
 
 const TAILWIND_TO_HEX: Record<string, string> = {
@@ -13,6 +15,23 @@ const TAILWIND_TO_HEX: Record<string, string> = {
 };
 
 function toHex(color: string) { return TAILWIND_TO_HEX[color] ?? '#a855f7'; }
+
+// Trim the form's text and drop empty fields so they aren't saved as ''
+function cleanDetails(d: ProjectDetails) {
+  return {
+    description: d.description.trim() || undefined,
+    owner: d.owner.trim() || undefined,
+    startDate: d.startDate || undefined,
+    endDate: d.endDate || undefined,
+  };
+}
+
+function formatRange(start?: string, end?: string): string | null {
+  if (start && end) return `${format(parseISO(start), 'MMM d')} – ${format(parseISO(end), 'MMM d, yyyy')}`;
+  if (start) return `Starts ${format(parseISO(start), 'MMM d, yyyy')}`;
+  if (end) return `Due ${format(parseISO(end), 'MMM d, yyyy')}`;
+  return null;
+}
 
 interface CategoryPageProps {
   categoryId: string;
@@ -34,11 +53,13 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
   const [showAddProject, setShowAddProject] = useState(false);
   const [newProjectName, setNewProjectName] = useState('');
   const [newProjectColor, setNewProjectColor] = useState('bg-purple-500');
+  const [newProjectDetails, setNewProjectDetails] = useState<ProjectDetails>(emptyProjectDetails);
   const [editingGoalId, setEditingGoalId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
   const [editColor, setEditColor] = useState('bg-purple-500');
   const [editCategoryId, setEditCategoryId] = useState('');
   const [editDependsOnPrevious, setEditDependsOnPrevious] = useState(true);
+  const [editDetails, setEditDetails] = useState<ProjectDetails>(emptyProjectDetails);
 
   const isUnassigned = categoryId === '__unassigned__';
   const displayName = isUnassigned ? 'Unassigned Projects' : category?.name;
@@ -82,12 +103,26 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
     setEditColor(goal.color);
     setEditCategoryId(goal.categoryId ?? categoryId);
     setEditDependsOnPrevious(goal.dependsOnPrevious !== false);
+    setEditDetails({
+      description: goal.description ?? '',
+      owner: goal.owner ?? '',
+      startDate: goal.startDate ?? '',
+      endDate: goal.endDate ?? '',
+    });
   };
 
   const handleSaveEdit = () => {
-    if (!editingGoalId || !editName.trim()) return;
+    if (!editingGoalId || !editName.trim() || detailsError(editDetails)) return;
     const existing = goals.find((g) => g.id === editingGoalId);
-    updateGoal({ ...existing, id: editingGoalId, name: editName.trim(), color: editColor, categoryId: editCategoryId, dependsOnPrevious: editDependsOnPrevious });
+    updateGoal({
+      ...existing,
+      id: editingGoalId,
+      name: editName.trim(),
+      color: editColor,
+      categoryId: editCategoryId,
+      dependsOnPrevious: editDependsOnPrevious,
+      ...cleanDetails(editDetails),
+    });
     setEditingGoalId(null);
   };
 
@@ -110,10 +145,17 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
   };
 
   const handleAddProject = () => {
-    if (!newProjectName.trim()) return;
-    addGoal({ id: crypto.randomUUID(), name: newProjectName.trim(), color: newProjectColor, categoryId });
+    if (!newProjectName.trim() || detailsError(newProjectDetails)) return;
+    addGoal({
+      id: crypto.randomUUID(),
+      name: newProjectName.trim(),
+      color: newProjectColor,
+      categoryId,
+      ...cleanDetails(newProjectDetails),
+    });
     setNewProjectName('');
     setNewProjectColor('bg-purple-500');
+    setNewProjectDetails(emptyProjectDetails);
     setShowAddProject(false);
   };
 
@@ -266,9 +308,10 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
                   ))}
                 </div>
               </div>
+              <ProjectDetailsFields value={newProjectDetails} onChange={setNewProjectDetails} />
               <div className="flex gap-2">
-                <button onClick={handleAddProject} className="flex-1 py-2 bg-purple-600 text-white text-sm font-medium rounded-lg hover:bg-purple-700 cursor-pointer">Add Project</button>
-                <button onClick={() => setShowAddProject(false)} className="flex-1 py-2 bg-slate-100 text-slate-600 text-sm rounded-lg hover:bg-slate-200 cursor-pointer">Cancel</button>
+                <button onClick={handleAddProject} disabled={!newProjectName.trim() || !!detailsError(newProjectDetails)} className="flex-1 py-2 bg-purple-600 text-white text-sm font-medium rounded-lg hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">Add Project</button>
+                <button onClick={() => { setShowAddProject(false); setNewProjectDetails(emptyProjectDetails); }} className="flex-1 py-2 bg-slate-100 text-slate-600 text-sm rounded-lg hover:bg-slate-200 cursor-pointer">Cancel</button>
               </div>
             </div>
           )}
@@ -336,6 +379,7 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
                           ))}
                         </select>
                       </div>
+                      <ProjectDetailsFields value={editDetails} onChange={setEditDetails} compact />
                       {index > 0 && (
                         <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
                           <input
@@ -348,7 +392,7 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
                         </label>
                       )}
                       <div className="flex gap-2">
-                        <button onClick={handleSaveEdit} className="flex-1 py-1.5 bg-purple-600 text-white text-xs font-medium rounded-lg hover:bg-purple-700 cursor-pointer">Save</button>
+                        <button onClick={handleSaveEdit} disabled={!editName.trim() || !!detailsError(editDetails)} className="flex-1 py-1.5 bg-purple-600 text-white text-xs font-medium rounded-lg hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">Save</button>
                         <button onClick={() => setEditingGoalId(null)} className="flex-1 py-1.5 bg-slate-100 text-slate-600 text-xs rounded-lg hover:bg-slate-200 cursor-pointer">Cancel</button>
                         <button onClick={() => { deleteGoal(goal.id); setEditingGoalId(null); }} className="py-1.5 px-3 bg-red-50 text-red-500 text-xs rounded-lg hover:bg-red-100 cursor-pointer">Delete</button>
                       </div>
@@ -389,6 +433,17 @@ export function CategoryPage({ categoryId }: CategoryPageProps) {
                         <button onClick={() => openEdit(goal)} className="text-purple-400 hover:text-purple-600 cursor-pointer text-base leading-none" title="Edit project">✎</button>
                       </div>
                     </div>
+                    {goal.description && (
+                      <p className="text-xs text-slate-500 mb-2 line-clamp-2 whitespace-pre-line" title={goal.description}>{goal.description}</p>
+                    )}
+                    {(goal.owner || goal.startDate || goal.endDate) && (
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-500 mb-2">
+                        {formatRange(goal.startDate, goal.endDate) && (
+                          <span title="Project dates">📅 {formatRange(goal.startDate, goal.endDate)}</span>
+                        )}
+                        {goal.owner && <span title="Owner">👤 {goal.owner}</span>}
+                      </div>
+                    )}
                     <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
                       <div className="h-1.5 rounded-full bg-purple-500 transition-all" style={{ width: `${pct}%` }} />
                     </div>

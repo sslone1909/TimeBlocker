@@ -12,6 +12,10 @@ export interface Goal {
   // Projects are ordered by their place in the goals list. Unless this is false,
   // a project waits for the one before it in its category to be completed.
   dependsOnPrevious?: boolean;
+  description?: string;
+  owner?: string; // free-text name
+  startDate?: string; // 'YYYY-MM-DD'
+  endDate?: string; // 'YYYY-MM-DD'
 }
 
 export interface CustomField {
