@@ -147,7 +147,8 @@ function App() {
   const goTo = (tab: string) => { setActiveTab(tab); closeMenu(); };
   const handleOpenAssistant = () => {
     closeMenu();
-    if (plan === 'pro') openAssistant();
+    // Until the plan has loaded, open it anyway: the server still turns Free users away
+    if (plan === 'pro' || !planLoaded) openAssistant();
     else openUpgrade('The assistant is a Pro feature: ask it to add tasks or plan whole projects for you.');
   };
   const activeCategory = categories.find((c) => c.id === activeTab);
