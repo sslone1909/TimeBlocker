@@ -1,5 +1,6 @@
 import { format, startOfWeek, addDays, isToday } from 'date-fns';
 import { useStore } from '../store/useStore';
+import { layoutOverlaps, placementStyle } from './overlapLayout';
 import type { Task } from '../types';
 
 interface WeekViewProps {
@@ -122,7 +123,9 @@ export function WeekView({ currentDate, onEditTask, onSlotClick }: WeekViewProps
                 ))}
 
                 {/* Task blocks */}
-                {dayTasks.map((task) => {
+                {(() => {
+                  const placements = layoutOverlaps(dayTasks);
+                  return dayTasks.map((task) => {
                   const color = getCategoryColor(task.categoryId);
                   const top = task.startSlot * SLOT_HEIGHT;
                   const height = task.durationSlots * SLOT_HEIGHT;
@@ -130,8 +133,9 @@ export function WeekView({ currentDate, onEditTask, onSlotClick }: WeekViewProps
                     <div
                       key={task.id}
                       onClick={(e) => { e.stopPropagation(); onEditTask(task); }}
-                      className="absolute left-0.5 right-0.5 rounded cursor-pointer overflow-hidden shadow-sm z-10"
+                      className="absolute rounded cursor-pointer overflow-hidden shadow-sm z-10"
                       style={{
+                        ...placementStyle(placements.get(task.id), 2, 2),
                         top: `${top + 1}px`,
                         height: `${Math.max(height - 2, 16)}px`,
                         backgroundColor: color + '33',
@@ -146,7 +150,8 @@ export function WeekView({ currentDate, onEditTask, onSlotClick }: WeekViewProps
                       </div>
                     </div>
                   );
-                })}
+                  });
+                })()}
               </div>
             );
           })}

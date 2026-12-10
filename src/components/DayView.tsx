@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { format } from 'date-fns';
 import { useStore } from '../store/useStore';
+import { layoutOverlaps, placementStyle } from './overlapLayout';
 import type { Task } from '../types';
 
 interface DayViewProps {
@@ -94,7 +95,9 @@ export function DayView({ currentDate, onEditTask, onSlotClick }: DayViewProps) 
             ))}
 
             {/* Task blocks */}
-            {dayTasks.map((task) => {
+            {(() => {
+              const placements = layoutOverlaps(dayTasks);
+              return dayTasks.map((task) => {
               const color = getCategoryColor(task.categoryId);
               const top = task.startSlot * SLOT_HEIGHT;
               const height = task.durationSlots * SLOT_HEIGHT;
@@ -102,8 +105,9 @@ export function DayView({ currentDate, onEditTask, onSlotClick }: DayViewProps) 
                 <div
                   key={task.id}
                   onClick={(e) => { e.stopPropagation(); onEditTask(task); }}
-                  className="absolute left-1 right-1 rounded-md cursor-pointer overflow-hidden shadow-sm z-10 flex items-start"
+                  className="absolute rounded-md cursor-pointer overflow-hidden shadow-sm z-10 flex items-start"
                   style={{
+                    ...placementStyle(placements.get(task.id), 4, 4),
                     top: `${top + 1}px`,
                     height: `${height - 2}px`,
                     backgroundColor: color + '22',
@@ -125,7 +129,8 @@ export function DayView({ currentDate, onEditTask, onSlotClick }: DayViewProps) 
                   </div>
                 </div>
               );
-            })}
+              });
+            })()}
           </div>
         </div>
       </div>
