@@ -1,7 +1,8 @@
 // Creates (or resets) the demo account used for marketing recordings, in Clerk's
 // TEST instance only. Re-run it before a recording session: it rewrites the demo
 // data with dates around the current week, so the calendar always looks current.
-//   node --env-file=.env.local scripts/demo-account.mjs
+//   node --env-file=.env.local scripts/demo-account.mjs [--no-signal]
+// --no-signal leaves every task un-Signaled (for the Signal vs Noise scene).
 // The demo sign-in is saved to .env.demo.local (git-ignored), never printed.
 import { createClerkClient } from '@clerk/backend'
 import { neon } from '@neondatabase/serverless'
@@ -16,6 +17,7 @@ const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY })
 const sql = neon(process.env.DATABASE_URL)
 
 // --- The sign-in --------------------------------------------------------------
+const NO_SIGNAL = process.argv.includes('--no-signal')
 const CREDS_FILE = '.env.demo.local'
 const EMAIL = 'demo+clerk_test@listentosignal.com' // +clerk_test: test-instance email, no real inbox
 
@@ -101,7 +103,7 @@ const add = (title, date, start, minutes, goalId, opts = {}) => {
     goalId: goalId ?? '',
     cost: null,
     completed: !!opts.done,
-    ...(opts.signal ? { signal: true } : {}),
+    ...(opts.signal && !NO_SIGNAL ? { signal: true } : {}),
     customFields: [],
     notes: opts.notes ?? '',
   })
