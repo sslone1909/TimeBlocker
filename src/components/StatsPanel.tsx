@@ -61,11 +61,16 @@ export function StatsPanel() {
     setLastDeleted(null);
   };
 
-  // Signal / Noise split
+  // Signal / Noise split. Noise: open tasks first, finished ones at the bottom;
+  // within each group by date, undated last.
   const signalTasks = tasks.filter((t) => t.signal);
   const noiseTasks = tasks
     .filter((t) => !t.signal)
-    .sort((a, b) => (a.date === '' ? 1 : b.date === '' ? -1 : a.date.localeCompare(b.date)));
+    .sort((a, b) =>
+      !!a.completed !== !!b.completed
+        ? (a.completed ? 1 : -1)
+        : a.date === b.date ? 0 : a.date === '' ? 1 : b.date === '' ? -1 : a.date.localeCompare(b.date),
+    );
   const activeSignalCount = tasks.filter((t) => t.signal && !t.completed).length;
 
   // Search matches the task title, notes, category and project names
